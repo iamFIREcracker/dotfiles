@@ -43,6 +43,41 @@ function create_dir {
     mkdir -p $1
 }
 
+# Like ensure_link, but the link lives inside this repo, and an existing link
+# with a different target is re-pointed.  Needed on machines that receive this
+# repo through unison, which does not carry symlinks.
+function ensure_repo_link {
+    mkdir -p "$(dirname "$WORKDIR/$2")"
+    test "$(readlink "$WORKDIR/$2")" = "$1" || ln -sfn "$1" "$WORKDIR/$2"
+}
+
+function locate_fzf_prefix {
+    local brew_prefix="${HOMEBREW_PREFIX:-}"
+    if [ -z "$brew_prefix" ] && command -v brew >/dev/null 2>&1; then
+        brew_prefix=$(brew --prefix)
+    fi
+    if [ -n "$brew_prefix" ] && test -d "$brew_prefix/opt/fzf"; then
+        echo "$brew_prefix/opt/fzf"
+    elif test -d "$HOME/.fzf/plugin"; then
+        echo "$HOME/.fzf"
+    fi
+}
+
+# Vim loads fzf's plugin through .vim/fzf-runtime, whose bin/fzf is the
+# bin/fzf wrapper (see the FZF section of .vim/vimrc).  The plugin and
+# fzf-tmux links point into this machine's fzf installation.
+function ensure_fzf_runtime_links {
+    local prefix
+    prefix=$(locate_fzf_prefix)
+    ensure_repo_link "../../../bin/fzf" ".vim/fzf-runtime/bin/fzf"
+    if [ -z "$prefix" ]; then
+        echo "fzf installation not found; .vim/fzf-runtime not updated" >&2
+        return 0
+    fi
+    ensure_repo_link "$prefix/plugin/fzf.vim" ".vim/fzf-runtime/plugin/fzf.vim"
+    ensure_repo_link "$prefix/bin/fzf-tmux"   ".vim/fzf-runtime/bin/fzf-tmux"
+}
+
                      ensure_dir ".gnupg"
 
                      ensure_link "bin"                    "bin"
@@ -99,5 +134,7 @@ test -n "$OS_WIN" && ensure_link ".minttyrc"              ".minttyrc"
                      ensure_link ".w3m"                   ".w3m"
                      ensure_link ".gnupg/gpg.conf"        ".gnupg/gpg.conf"
                      ensure_link "ccl-init.lisp"          "ccl-init.lisp"
+
+ensure_fzf_runtime_links
 
 vim -c 'helptags ALL | quit'
