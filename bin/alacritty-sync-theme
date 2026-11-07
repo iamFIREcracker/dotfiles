@@ -80,6 +80,23 @@ apply_theme() {
   fi
 }
 
+# tmux reads the terminal's colors when a client attaches or resizes, and
+# answers color queries (OSC 10/11) from that copy; Alacritty does not report
+# theme changes, so the copy goes stale.  SIGWINCH makes each client report a
+# resize, which makes tmux ask the terminal again.  tmux ignores the request
+# when it asked that client in the last 30 seconds, hence the second signal.
+# The first waits for Alacritty to apply the new theme.
+signal_tmux_clients() {
+  local pid
+  tmux list-clients -F '#{client_pid}' 2>/dev/null | while read -r pid; do
+    kill -WINCH "$pid"
+  done
+}
+
+refresh_tmux_colors() {
+  ( sleep 2; signal_tmux_clients; sleep 30; signal_tmux_clients ) &
+}
+
 last_mode=""
 while true; do
   current_mode=$(get_theme)
@@ -89,6 +106,7 @@ while true; do
     echo "# $(date) theme switch: $current_mode"
     apply_theme "$current_mode"
     notify_reload
+    refresh_tmux_colors
     last_mode="$current_mode"
   fi
   sleep 1
