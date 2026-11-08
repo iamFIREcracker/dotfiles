@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+set -e
+
+exec > >(tee -a ~/unison-projects.log) 2>&1
+date
+
+# Elsewhere than beast, UNISONW_PEER=skinny selects skinny as the peer (e.g. when
+# beast is down).
+case $HOSTNAME in
+    beast.local) peer=skinny ;;
+    *) peer=${UNISONW_PEER:-beast} ;;
+esac
+
+unisonw \
+    "$HOME/Projects" \
+    "ssh://${peer}.tailscale.internal//Users/matteolandi/Projects" \
+    "$@"
