@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The work profile of pi, on Databricks Kimi K3 as the default model: the
+# claude-work-sonnet pattern (a thin wrapper over a profile) for pi. piw takes
+# PIW_MODEL — a variable pi never sets, so inheriting it is safe — as the
+# default model under the same rules as piw.env's PI_MODEL, and beats it;
+# an explicit --model beats both. The profile machinery (models.json, shared
+# settings, credentials) stays pi-work's.
+
+export PIW_MODEL=catai/db-kimi-k3:high
+exec pi-work "$@"
