@@ -1,0 +1,50 @@
+#!/bin/bash
+
+set -e
+
+log=$(git log "${@}")
+diff=$(git diff --irreversible-delete "${@}")
+text=$(cat <<EOF
+CONTEXT FROM DEVELOPER:
+XXX
+
+GIT LOG:
+$log
+
+GIT DIFF:
+$diff
+
+---
+
+Generate a PR **title and description** following the practices below.
+
+PRIMARY GOAL:
+Explain **WHY** this set of changes was needed and its impact. Do NOT narrate
+obvious code edits such as renames, moves, formatting, or trivial refactors.
+
+OUTPUT STRUCTURE:
+1. A concise **PR title** (one line, ≤72 chars)
+2. A **PR description** that includes:
+   - Motivation/context: why these changes were needed
+   - High-level explanation of the approach
+   - Impact on the system and any considerations
+   - Focus on big picture; if reviewers want details, they can check commits.
+   - Wrap at 72 characters
+
+CONSTRAINTS:
+- Ground everything in the commit history and provided context.
+- If the rationale is unclear, ASK CLARIFYING QUESTIONS rather than inventing.
+- Prefix any uncertain inference with "Assumption:".
+- Output **only** the final PR title and description, as a markdown code fenced block.
+- No explanations, no analysis, no preambles, just the code block.
+EOF
+)
+
+# vipe needs /dev/tty for the editor and cb needs a terminal for OSC52; when
+# there is no controlling terminal (e.g. running inside an agent harness),
+# just emit the text to stdout.
+if { true </dev/tty; } 2>/dev/null; then
+    printf '%s\n' "$text" | vipe | cb
+else
+    printf '%s\n' "$text"
+fi
