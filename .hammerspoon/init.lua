@@ -38,20 +38,27 @@ local hyper = {"ctrl", "cmd", "alt", "shift"}
 function switchTo(name, windowTitle)
   return function()
     if windowTitle then
-      local focusedWindow = hs.window.focusedWindow()
-      if focusedWindow and focusedWindow:title():find(windowTitle) then
-        -- Already focused... cycle the group
-        -- I had to enable Hammerspoon under System Preferences > Security
-        -- & Privacy > Privacy > Accessibility
-        -- https://github.com/Hammerspoon/hammerspoon/issues/1984#issuecomment-481272133
-        hs.eventtap.keyStroke({"cmd"}, "`")
-      else
-        local window = hs.window.find(windowTitle)
-        if window then
-          window:focus()
-        else
-            hs.alert.show("Launching apps by title not supported...")
+      -- Every window of the application whose title contains windowTitle,
+      -- frontmost first.  Each Alacritty window runs as its own process, so
+      -- match on the application name rather than one application's windows.
+      local matches = {}
+      for _, win in ipairs(hs.window.orderedWindows()) do
+        local app = win:application()
+        if app and app:name() == name and win:title():find(windowTitle, 1, true) then
+          table.insert(matches, win)
         end
+      end
+      if #matches == 0 then
+        hs.alert.show("Launching apps by title not supported...")
+        return
+      end
+      local focusedWindow = hs.window.focusedWindow()
+      if focusedWindow and focusedWindow:id() == matches[1]:id() then
+        -- Already focused... cycle the group: raise the backmost match, so
+        -- repeated presses visit every match (like AHK's GroupActivate).
+        matches[#matches]:focus()
+      else
+        matches[1]:focus()
       end
     else
       local frontmost = hs.application.frontmostApplication()
