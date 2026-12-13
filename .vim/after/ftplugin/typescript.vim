@@ -34,7 +34,7 @@ setlocal suffixesadd+=.ts,.js
 " RainbowParenthesesLoadBrace
 
 call SetupLspBindings()
-inoremap <buffer> <c-n> <c-x><c-o>
+inoremap <buffer> <expr> <c-n> pumvisible() ? "\<c-n>" : "\<c-x>\<c-o>"
 
 setl formatexpr=NeoformatExpr()
 nnoremap <buffer> <C-Q> :Neoformat<CR>

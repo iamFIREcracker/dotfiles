@@ -20,7 +20,7 @@ silent! call TurnOnJavaFolding()
 silent! call RefreshManualRegexpFolding()
 
 setlocal omnifunc=javacomplete#Complete
-inoremap <buffer> <c-n> <c-x><c-o>
+inoremap <buffer> <expr> <c-n> pumvisible() ? "\<c-n>" : "\<c-x>\<c-o>"
 
 let b:rbpt_max=2
 RainbowParenthesesActivate

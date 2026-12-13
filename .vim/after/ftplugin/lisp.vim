@@ -151,7 +151,7 @@ let b:match_skip = 's:comment\|string\|escape\|symbol'
 let b:delimitMate_quotes = "\""
 let b:stt_substitute_eol_with = '@@'
 
-inoremap <buffer> <c-n> <c-x><c-o>
+inoremap <buffer> <expr> <c-n> pumvisible() ? "\<c-n>" : "\<c-x>\<c-o>"
 
 nnoremap <buffer> <silent> <localleader>o :call OpenLispReplSBCL()<cr>
 nnoremap <buffer> <silent> <localleader>O :call OpenLispReplPrompt()<cr>
