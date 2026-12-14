@@ -838,7 +838,14 @@ prompt_command() {
     #
     # Read more about escaping non-printing characters, here:
     # https://superuser.com/questions/301353/escape-non-printing-characters-in-a-function-for-a-bash-prompt
+    #
+    # The prompt always starts on the last row of the screen: CSI 999 B moves
+    # the cursor down as far as it goes without scrolling, so it does nothing
+    # when the cursor is already there (which makes it safe whenever readline
+    # redraws the prompt), and jumps over the empty space after a `clear`, a
+    # C-l, or a fresh shell.
     PS1=
+    PS1="$PS1\[\e[999B\]"                         # anchor to the bottom row
     PS1="$PS1\n"                                  # gracious new line
     PS1="$PS1\n"                                  # gracious new line 2x
     PS1="$PS1\[${GREY}\]"
@@ -864,6 +871,4 @@ if [ -z "$TMUX" ]; then
     if [ -n "$LC_TA_GROUP" ] && [ "$LC_TA_GROUP" != "off" ]; then
         ta .
     fi
-else
-    ~/bin/clear-screen-and-position-cursor-at-the-bottom
 fi

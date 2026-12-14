@@ -67,17 +67,11 @@ $endif
 # - `\C-y`: yanks the original prompt back in
 # - `\C-h`: deletes the dummy character added at the beginning
 "\C-z": "x\C-u fg\C-m\C-y\C-h"
-# Nicer clear screen:
-# - `x`: adds a dummy char to make sure the prompt is non empty
-#   (https://unix.stackexchange.com/questions/509035/clear-the-kill-ring-in-bash-or-kill-an-empty-string-with-ctrl-k#comment1101115_509035)
-# - `\C-u`: cuts the existing prompt
-# - ` clear-screen-and-position-cursor-at-the-bottom` the command we want to
-#   run. Note: the leading space is intentional, as it prevents the command
-#   from being added to bash history
-# - `\C-m`: runs the command, as if the user had pressed Enter
-# - `\C-y`: yanks the original prompt back in
-# - `\C-h`: deletes the dummy character added at the beginning
-"\C-l": "x\C-u clear-screen-and-position-cursor-at-the-bottom\C-m\C-y\C-h"
+# Clear screen and scrollback (readline 8.1+), then redraw the prompt in
+# place: the line being edited, the cursor position, and $? all survive.
+# The prompt lands on the last row of the screen because PS1 starts with
+# a cursor-down escape (see prompt_command in .bashrc).
+"\C-l": clear-display
 
 # Keymaps for when we're in command mode (e.g., after hitting ESC)
 # set keymap vi-command
@@ -87,4 +81,4 @@ $endif
 # "L": end-of-line
 
 # set keymap vi-insert
-# "\C-l": "clear-screen-and-position-cursor-at-the-bottom"
+# "\C-l": clear-display
