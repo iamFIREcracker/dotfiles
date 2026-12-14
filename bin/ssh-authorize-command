@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+#
+# Authorize ssh connections requested by coding agents.  Install it with
+# this block at the very top of ~/.ssh/config:
+#
+#   Match !exec "~/bin/ssh-authorize-command %n"
+#       ProxyCommand /usr/bin/false
+#       ControlPath none
+#
+# Exit status 0 lets ssh proceed; anything else makes the block above
+# apply, and the connection fails.  Connections not made by an agent are
+# always allowed.  For agents, the remote command is looked up in
+# `decide` below: allowed, denied, or put to the user -- in a popup on the
+# most recently active tmux client (works over ssh), else in a macOS
+# dialog.  No answer within TIMEOUT seconds counts as a denial.
+#
+# ControlPath none keeps a denied connection from riding an existing
+# ControlMaster.  This is a speed bump, not a sandbox: `ssh -F /dev/null`,
+# `-o ProxyCommand=none` or unsetting the environment all get around it.
+
+set -u
+
+TIMEOUT=120
+
+# Claude Code sets CLAUDECODE, pi sets PI_CODING_AGENT; both set AI_AGENT.
+is_agent() {
+    [ -n "${CLAUDECODE-}" ] || [ -n "${PI_CODING_AGENT-}" ] || [ -n "${AI_AGENT-}" ]
+}
+
+# Print allow, deny or ask for $host and $command.  Shell patterns.
+decide() {
+    case "$host" in
+        github.com|gitlab.com)
+            case "$command" in
+                "git-upload-pack "*) echo allow; return ;;
+            esac ;;
+    esac
+    case "$command" in
+        *"rm -rf"*)                  echo deny ;;
+        uptime|"df -h"|"free -h")    echo allow ;;
+        "systemctl status "*)        echo allow ;;
+        "journalctl "*)              echo allow ;;
+        *)                           echo ask ;;
+    esac
+}
+
+# Popup body, run by tmux as `ssh-authorize-command --prompt DIR`.
+if [ "${1-}" = --prompt ]; then
+    fold -w "$(tput cols 2>/dev/null || echo 80)" "$2/message"
+    printf '\nAllow? [y/N] '
+    if read -r -s -n 1 -t "$TIMEOUT" answer && [ "$answer" = y ]; then
+        : > "$2/allow"
+    fi
+    exit 0
+fi
+
+host=${1?Need a value for HOST}
+
+is_agent || exit 0
+
+# The ssh process that is evaluating ~/.ssh/config: our parent, unless
+# the shell that ssh used to run us did not exec us.
+pid=$PPID
+for _ in 1 2 3; do
+    case $(ps -o comm= -p "$pid") in
+        *ssh) break ;;
+    esac
+    pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+done
+invocation=$(ps -ww -o args= -p "$pid")
+case $invocation in
+    ssh*|*/ssh*) ;;
+    *) echo "ssh-authorize-command: cannot find the calling ssh" >&2; exit 1 ;;
+esac
+
+# Split the invocation into options, destination and remote command.  ssh
+# accepts options after the destination too; the command starts at the
+# first non-option word after it.  ssh itself joins the command words with
+# spaces, so the rejoined string is what the remote shell receives.
+set -f
+read -r -a argv <<< "$invocation"
+destination=
+i=1
+while [ "$i" -lt "${#argv[@]}" ]; do
+    arg=${argv[i]}
+    case $arg in
+        --)
+            i=$((i + 1))
+            [ -z "$destination" ] && destination=${argv[i]-} && i=$((i + 1))
+            break ;;
+        -?*)
+            flags=${arg#-}
+            while [ -n "$flags" ]; do
+                flag=${flags:0:1}
+                flags=${flags:1}
+                case $flag in
+                    [BbcDEeFIiJLlmOoPpQRSWw])
+                        [ -z "$flags" ] && i=$((i + 1))
+                        break ;;
+                esac
+            done ;;
+        *)
+            [ -n "$destination" ] && break
+            destination=$arg ;;
+    esac
+    i=$((i + 1))
+done
+command="${argv[*]:i}"
+
+verdict=$(decide)
+# A command that chains or substitutes is never allowed unasked.
+case "$command" in
+    *[\;\&\|\$\`\(\)\<\>\\]*) [ "$verdict" = allow ] && verdict=ask ;;
+    '') [ "$verdict" = allow ] && verdict=ask ;;
+esac
+
+ask_tmux() {
+    local client dir
+    client=$(tmux list-clients -F '#{client_activity} #{client_name}' 2>/dev/null |
+        sort -rn | awk 'NR == 1 { print $2 }')
+    [ -n "$client" ] || return 2
+    dir=$(mktemp -d) || return 1
+    printf '%s\n' "$message" > "$dir/message"
+    tmux display-popup -c "$client" -T ' ssh authorization ' -w 90% -h 14 \
+        -E "'$0' --prompt '$dir'"
+    [ -f "$dir/allow" ]
+    local status=$?
+    rm -rf "$dir"
+    return $status
+}
+
+ask_macos() {
+    [ "$(uname)" = Darwin ] || return 2
+    [ "$(osascript - "$message" "$TIMEOUT" 2>/dev/null <<'EOF'
+on run argv
+    set r to display dialog (item 1 of argv) with title "ssh authorization" ¬
+        buttons {"Deny", "Allow"} default button "Deny" cancel button "Deny" ¬
+        giving up after (item 2 of argv as integer)
+    return button returned of r
+end run
+EOF
+    )" = Allow ]
+}
+
+if [ "$verdict" = ask ]; then
+    message="An agent requests ssh to $host
+
+  Command:    ${command:-(none: interactive shell, or commands on stdin)}
+  Invocation: $invocation"
+    ask_tmux
+    status=$?
+    [ "$status" -eq 2 ] && { ask_macos; status=$?; }
+    [ "$status" -eq 0 ] && verdict=allow || verdict=deny
+fi
+
+if [ "$verdict" != allow ]; then
+    echo "ssh-authorize-command: $host: not authorized: ${command:-(no command)}" >&2
+    exit 1
+fi
+exit 0

@@ -1,0 +1,40 @@
+{
+  "*.lisp": {
+    "format": "cl-indentify"
+  },
+  "*.md": {
+    "format": "prettier --print-width=72 --prose-wrap=always --stdin-filepath {file}"
+  },
+  "*.py": {
+    "format": [
+      "isort --profile black -",
+      "black --line-length 79 --preview --stdin-filename {file} -"
+    ],
+    "lint": ["flake8 --show-source {file}", "codespell {file}"]
+  },
+  "*.ts": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.js": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.tsx": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.json": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.yaml": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.yml": {
+    "format": "prettier --stdin-filepath {file}"
+  },
+  "*.sh": {
+    "format": "shfmt",
+    "lint": "shellcheck {file}"
+  },
+  "*.tf": {
+    "format": "terraform fmt -"
+  }
+}

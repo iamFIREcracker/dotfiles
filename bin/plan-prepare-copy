@@ -1,0 +1,17 @@
+function _sed() {
+  if hash gsed 2>/dev/null; then
+    gsed "$@"
+  else
+    sed "$@"
+  fi
+}
+
+cat |\
+        _sed --posix "s/^\(\(  \)*\)\* \(.*\)/\1- DONE: \3/" |\
+        _sed --posix "s/^\(\(  \)*\)\+ \(.*\)/\1- DONE: \3/" |\
+        _sed --posix "s/^\(\(  \)*\)\? \(.*\)/\1- TODO: \3/" |\
+        _sed --posix "s/\`\`\`/   /" |\
+        _sed --posix "s/\.\.\./…/" |\
+        _sed --posix "s/---/—/" |\
+        _sed --posix "s/--/–/" |\
+        _sed --posix "s/@me/ML/g"

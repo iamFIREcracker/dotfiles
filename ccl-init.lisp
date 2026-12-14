@@ -1,3 +1,11 @@
+;; For whathever reason *DEFAULT-PATHNAME-DEFAULTS* turns out to be #P""
+;; for Clozure CL; however, MERGE-PATHNAMES will complain if the second
+;; argument is not absolute, so where we make sure it's an absolute path.
+(when (string= (namestring *default-pathname-defaults*) "")
+  (require 'asdf)
+  (require 'uiop)
+  (setf *default-pathname-defaults* (funcall (find-symbol "GETCWD" (find-package "UIOP/OS")))))
+
 (load "~/.lisp/init.lisp")
 
 (defvar *last-package* nil)

@@ -1,0 +1,10 @@
+#!/usr/bin/enb bash
+
+set -eu
+
+if [ ! -d /Volumes/Kindle ];
+  echo "kindle not found... you sure it's mounted?!"
+  exit 1
+fi
+
+cp -R /documents/My\ Clippings.txt ~/Dropbox/My\ Clippings.txt

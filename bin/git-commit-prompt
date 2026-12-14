@@ -1,0 +1,57 @@
+#!/bin/bash
+
+set -e
+
+diff=$(cat)
+
+cat <<EOF | vipe | cb
+CONTEXT FROM DEVELOPER:
+XXX
+
+GIT DIFF:
+$diff
+
+---
+
+Generate a commit message that follows the rules below.
+
+PRIMARY GOAL:
+Explain **WHY** this change is needed and its impact. Do NOT narrate obvious
+code edits (renames, moves, formatting, variable extraction, mechanical diffs).
+
+OUTPUT STRUCTURE:
+1. **Header** (required): Imperative mood, ≤50 chars, no trailing period.
+   - Summarize the *purpose* of the change, not the diff.
+   - Only mention the *WHAT* if it is user-facing or non-obvious.
+
+2. **Body** (optional):
+   - Explain motivation/context.
+   - Describe the high-level approach and trade-offs.
+   - Note impacts, risks, or behavior changes.
+   - Prefer prose; use bullet points only if the changeset spans unrelated areas.
+   - Wrap at 72 characters.
+
+3. **Footer** (required):
+   - Optional metadata such as "Fixes #123" or "BREAKING CHANGE: ...".
+   - Final trailing co-author line, like: `Co-authored-by: <your model name>`.
+   - Leave one blank line between the body and the trailer.
+
+CONSTRAINTS:
+- Avoid describing the diff or listing files.
+- If your draft mostly explains *what changed* instead of *why*, rewrite it.
+- Ground all statements in the diff and developer context.
+- If rationale is unclear, ASK CLARIFYING QUESTIONS instead of inventing.
+  Prefix any uncertain inference with `Assumption:`.
+
+OUTPUT REQUIREMENTS:
+- Produce **only** the final commit message (header, body, footer), as
+a markdown code fenced block.
+- No explanations, no analysis, no preambles, just the code block.
+EOF
+
+FINAL VALIDATION:
+Before responding, verify that:
+- The header is 50 characters or fewer.
+- All body lines are wrapped at 72 characters.
+- The final non-empty line is exactly:
+  `Co-authored-by: M365 Copilot <noreply@copilot.microsoft.com>`

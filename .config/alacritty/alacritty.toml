@@ -55,11 +55,13 @@ enabled = [ ]
 key = "Return"
 mods = "Shift"
 chars = "\u001b[13;2u"
+# chars = "\u001b\u000a"
 
 [[keyboard.bindings]]
 key = "Return"
 mods = "Control"
 chars = "\u001b[13;5u"
+# chars = "\u001b\u000d"
 
 [[keyboard.bindings]]
 key = "Return"

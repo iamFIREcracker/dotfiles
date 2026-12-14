@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+export ANTHROPIC_AUTH_TOKEN=$CATAI_SEALS_API_KEY
+export ANTHROPIC_BASE_URL=https://ai-gateway-litellm.ikd.1808.aws.iongroup.net
+
+export ANTHROPIC_MODEL=hosted_vllm/glm-4.7-fp8
+export ANTHROPIC_DEFAULT_OPUS_MODEL=hosted_vllm/glm-4.7-fp8
+export ANTHROPIC_DEFAULT_SONNET_MODEL=hosted_vllm/glm-4.7-fp8
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=hosted_vllm/glm-4.7-fp8
+
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1 will fail with GLM:
+#   2026-06-04T11:17:42.002Z [DEBUG] Stream started - received first chunk
+#   2026-06-04T11:17:42.002Z [DEBUG] [API:timing] first byte after 1015ms
+#   2026-06-04T11:17:42.005Z [ERROR] Error streaming (non-streaming fallback disabled): Content block is not a thinking block
+#   2026-06-04T11:17:42.005Z [ERROR] Error in API request: Content block is not a thinking block
+export CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=0
+export CLAUDE_STREAM_IDLE_TIMEOUT_MS=600000
+
+export TMUX_LOOP_CLAUDE=$0
+exec claude-work "$@"

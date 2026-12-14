@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+main() {
+    all_systems \
+        | sort -u \
+        | fzf-tmux
+}
+
+all_systems() {
+    quicklisp_systems
+    local_systems
+}
+
+quicklisp_systems() {
+    cat ~/.config/quicklisp/dists/quicklisp/systems.txt \
+        | sed -e 's/[[:space:]]/\n/g' \
+        | grep -v '^$' \
+        | sort -u
+}
+
+local_systems() {
+    # man pcrepattern
+    ag --nofilename --nomultiline --nobreak '^\s*\((asdf:)?defsystem ' ./* ~/.config/quicklisp/local-projects/*  \
+        | tr -d '#:"' \
+        | cut -d' ' -f 2 \
+        | sort -u
+}
+
+main

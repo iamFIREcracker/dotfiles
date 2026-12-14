@@ -1,39 +1,7 @@
-" function! TurnOnJavascriptFolding() abort "{{{
-"     let export       = '%(module\.)?export(s)?%(\.)?.*\{'
-"     let class        = 'class%(\s+\S+)*\s*\{'
-"     let method       = '%(static |async )?%(\S*\.\S*|if|for|switch)@!\S+\s*\([^)]*\)\s*\{'
-"     let functionwrap = '\s*[a-zA-Z0-9:]*\S*\)\s*\{'
-"     let functiondec  = '%(async )?function%(\s+\S+)?\s*\([^)]*' . functionwrap
-"     let functiondef  = '%(%(const|var|let)\s)?\S+\s*\=\s*' . functiondec
-"     let arrowdefwrap = '\s*[a-zA-Z0-9:]*\)\s*\=\>\s*\{'
-"     let arrowdef     = '%(%(const|var|let)\s)?\S+\s*\=\s*\([^)]*' . arrowdefwrap
-"     let router       = 'router\.\S+\([^}]*\{'
-"     let mocha_descr  = 'describe%(\.only)?\([^}]*\{'
-"     let mocha_it     = 'it\([^}]*\{'
-
-"     let folded_statements = [
-"                 \ export,
-"                 \ class,
-"                 \ method,
-"                 \ functionwrap,
-"                 \ functiondec,
-"                 \ functiondef,
-"                 \ arrowdefwrap,
-"                 \ arrowdef,
-"                 \ router,
-"                 \ mocha_descr,
-"                 \ mocha_it
-"                 \ ]
-
-"     let b:manual_regexp_folding_statements_re_bare = '\v^\s*%(' . join(folded_statements, '|') . ')\s*$'
-"     call TurnOnManualRegexpFolding()
-" endfunction "}}}
-" silent! call TurnOnJavascriptFolding()
-" silent! call RefreshManualRegexpFolding()
-
 setlocal suffixesadd+=.js,.ts
 
-let b:stt_substitute_eol_with = '@@'
+let b:tbone_join_lines_with = '@@' " I have @@ configured as multi-line marker inside node-rlwrap
+let b:tbone_always_send_cr = v:true " Always send CR, even for one-liners
 
 function! SelectTopLevelExpression(around) abort " {{{
     let motion = ''
@@ -58,7 +26,7 @@ function! SelectTopLevelExpression(around) abort " {{{
     " - array definitions (single, and nested ones)
     " - function parameters (i.e. its signature)
     " - or simply inside a nested block
-    let motion .= '99[{%'
+    let motion .= '99[%'
 
     if a:around
         let motion .= 'V%'
@@ -112,49 +80,50 @@ function! SetupJavascriptProjectMappings() abort " {{{
     nnoremap <buffer> <C-W><C-O> :call JavascriptCurrentWindowPlusNodeOnes()<cr>
 endfunction " }}}
 
-function! OpenNodeRepl() abort "{{{
-    call term_start("bash -c node-repl", {
-                \ "term_finish": "close",
-                \ "vertical": 1
-                \ })
-    call InitializeJavascriptRepl()
-    call SetupJavascriptProjectMappings()
-endfunction "}}}
-nnoremap <buffer> <localleader>o :call OpenNodeRepl()<cr>
+" function! OpenNodeRepl() abort "{{{
+"     call term_start("bash -c node-repl", {
+"                 \ "term_finish": "close",
+"                 \ "vertical": 1
+"                 \ })
+"     call InitializeJavascriptRepl()
+"     call SetupJavascriptProjectMappings()
+" endfunction "}}}
+" nnoremap <buffer> <localleader>o :call OpenNodeRepl()<cr>
 
-function! ConnectNodeInspect() abort "{{{
-    let l:host = input("Host: ", "localhost")
-    let l:port = input("Port: ", "9229")
-    let l:cmd = "node --experimental-repl-await inspect " . l:host . ":" . l:port
+" function! ConnectNodeInspect() abort "{{{
+"     let l:host = input("Host: ", "localhost")
+"     let l:port = input("Port: ", "9229")
+"     let l:cmd = "node --experimental-repl-await inspect " . l:host . ":" . l:port
 
-    belowright call term_start(l:cmd, {
-                \ "term_finish": "close",
-                \ })
-    wincmd k
-endfunction " }}}
-nnoremap <buffer> <localleader>cc :call ConnectNodeInspect()<cr>
-nnoremap <buffer> <localleader>cd :STTDisconnect
+"     belowright call term_start(l:cmd, {
+"                 \ "term_finish": "close",
+"                 \ })
+"     wincmd k
+" endfunction " }}}
+" nnoremap <buffer> <localleader>cc :call ConnectNodeInspect()<cr>
+" nnoremap <buffer> <localleader>cd :STTDisconnect
 
 " Fix windows:
 " - <c-w>j: select window below -- Vlime Connection
 " - <c-w>J: move it to the far bottom (and expand horizontally)
 " - <c-w>k: select window above --  the actual lisp buffer
 " - <c-w>H: move it to the far right (and expand vertically)
-nnoremap <buffer> <localleader>W <c-w>j<c-w>J<c-w>k<c-w>H
+" nnoremap <buffer> <localleader>W <c-w>j<c-w>J<c-w>k<c-w>H
 
 
-function! InModule() abort "{{{
-    let modules = split(system('grep --fixed-strings "inModule(module.id)" ' . fnameescape(expand("%")) . '| uniq')) " its fine
-    if len(modules) == 0
-        echom "Could not find any inModule lines..."
-        return
-    elseif len(modules) > 1
-        echom "Found too many inModule lines..."
-        return
-    endif
-
-    call SendToTerminal('inModule("' . fnameescape(expand("%:p")) . '")')
-endfunction " }}}
+" function! InModule() abort "{{{
+"     let modules = split(system('grep --fixed-strings "inModule(module.id)" ' . fnameescape(expand("%")) . '| uniq')) " its fine
+"     if len(modules) == 0
+"         echom "Could not find any inModule lines..."
+"         return
+"     elseif len(modules) > 1
+"         echom "Found too many inModule lines..."
+"         return
+"     endif
+"
+"     call SendToTerminal('inModule("' . fnameescape(expand("%:p")) . '")')
+" endfunction " }}}
+" nnoremap <buffer> <silent> <localleader>i :call InModule()<cr>
 
 " Sometimes I create a Javascript buffer starting from a .plan one (via
 " :NarrowRegion); the problem with that though, is that I have a custom `gq`
@@ -164,56 +133,11 @@ endfunction " }}}
 " Hence we nuke it!
 silent! unmap <buffer> gq
 
-nnoremap <buffer> <silent> <localleader>i :call InModule()<cr>
-
-inoremap <buffer> <c-n> <c-x><c-n>
-
-xnoremap <buffer> <silent> <C-J> :<C-U>call SaveSelectedExpression(visualmode(), v:count)<CR>
-nnoremap <buffer> <silent> <C-J> :<C-U>call EvalSavedExpression()<CR>
-
-if !exists('g:javascript_saved_expressions')
-    let g:javascript_saved_expressions = [v:null, v:null, v:null, v:null, v:null]
-endif
-
-function! SaveSelectedExpression(type, index) abort " {{{
-    let expr = GetCurrentSelection(a:type)
-    if a:index == 0
-        call SendToTerminal(expr)
-    elseif a:index < 1 || a:index > len(g:javascript_saved_expressions)
-        echoerr "v:count should be between 1 and" len(g:javascript_saved_expressions) "but was" v:count
-        return
-    endif
-    let g:javascript_saved_expressions[a:index] = {
-                \ "expr": expr }
-endfunction " }}}
-
-function! EvalSavedExpression() abort " {{{
-    if v:count == 0
-        call SelectAndSendToTerminal('Vaf')
-        return
-    elseif v:count < 1 || v:count > len(g:javascript_saved_expressions)
-        echoerr "v:count should be between 1 and" len(g:javascript_saved_expressions) "but was" v:count
-        return
-    elseif empty(g:javascript_saved_expressions[v:count])
-        echoerr "No expression previously saved at position" v:count
-        return
-    endif
-    " XXX add support for _modules_, and executing expressions inside them
-    let expr = g:javascript_saved_expressions[v:count].expr
-    call SendToTerminal(expr)
-endfunction " }}}
-
-" XXX temporarily moved inside syntax/
-" RainbowParenthesesActivate
-" RainbowParenthesesLoadRound
-" RainbowParenthesesLoadSquare
-" RainbowParenthesesLoadBrace
-
-call SetupLspBindings()
-inoremap <buffer> <c-n> <c-x><c-o>
+nnoremap <buffer> <localleader>cc :let g:tbone_write_pane=input('tbone_write_pane (e.g., right, last): ')<cr>
+xnoremap <buffer> [4~ :Twrite!<CR>
+nmap <buffer> [4~ :call Saveview()<CR>Vaf:Twrite!<CR>:call Restoreview()<CR>
 
 setl formatexpr=NeoformatExpr()
-nmap <buffer> <C-Q> Vaf:Neoformat<CR>
 call PrettierIndentInit()
 
 " Soft-wrap: automatic indentation of 3 characters (it's 2 there, but then there
@@ -222,15 +146,15 @@ setl wrap
 setl breakindent
 setl breakindentopt+=shift:2
 
-" Abbreviations {{{
+" " Abbreviations {{{
 
-call MakeSpacelessBufferIabbrev('if',   'if (HERE)')
-call MakeSpacelessBufferIabbrev('rt',   'return HERE;')
-call MakeSpacelessBufferIabbrev('clog', 'console.log(HERE);')
-call MakeSpacelessBufferIabbrev('cerr', 'console.error(HERE);')
-call MakeSpacelessBufferIabbrev('pclog', 'console.log(JSON.stringify(HERE, null, 2));')
-call MakeSpacelessBufferIabbrev('dolog', 'do(console.log)')
-call MakeSpacelessBufferIabbrev('maplog', 'map(e => console.log(e) \|\| e)')
-call MakeSpacelessBufferIabbrev('thenlog', 'then(e => console.log(e) \|\| e)')
+" call MakeSpacelessBufferIabbrev('if',   'if (HERE)')
+" call MakeSpacelessBufferIabbrev('rt',   'return HERE;')
+" call MakeSpacelessBufferIabbrev('clog', 'console.log(HERE);')
+" call MakeSpacelessBufferIabbrev('cerr', 'console.error(HERE);')
+" call MakeSpacelessBufferIabbrev('pclog', 'console.log(JSON.stringify(HERE, null, 2));')
+" call MakeSpacelessBufferIabbrev('dolog', 'do(console.log)')
+" call MakeSpacelessBufferIabbrev('maplog', 'map(e => console.log(e) \|\| e)')
+" call MakeSpacelessBufferIabbrev('thenlog', 'then(e => console.log(e) \|\| e)')
 
-" }}}
+" " }}}

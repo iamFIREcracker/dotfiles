@@ -9,5 +9,13 @@ windows:
   - cb: cb --listen
   - br: br --listen
   - sync-theme: alacritty-sync-theme
+  - docker-prune:
+      - |
+        until docker info >/dev/null 2>&1; do sleep 30; done
+        while : ; do
+          docker builder prune -f --keep-storage=50GB > /tmp/docker-builder-prune.log 2>&1
+          docker image prune -f >> /tmp/docker-builder-prune.log 2>&1
+          sleep 604800
+        done
   # - ollama: echo sh -c "while : ; do ssh -v ollama.beast.tailscale.internal -N; sleep 3; echo -ne '\a'; done"
   # - proxy: ssh -t dabox.tailscale.internal bash -l "cb"; ssh -vN dabox.tailscale.internal-sock5

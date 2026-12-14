@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+ag '(?<=^| |,)(@(\w|-)+)' --filename --only-matching --nofilename |\
+   sort | uniq

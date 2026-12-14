@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+font=Aptos
+if hash powershell.exe 3>/dev/null; then
+    # pandoc -s -M mainfont=$font -M fontsize=11pt -M monofont=Courier -M linkcolor='#6c9eff' --from markdown_strict --to html --ascii |\
+    tee /dev/stderr |\
+    pandoc -s -M mainfont=$font -M fontsize=11pt -M monofont=Courier -M linkcolor='#6c9eff' --from markdown --to html --ascii |\
+    powershell.exe -noprofile -command "\$input | Set-Clipboard -AsHtml"
+else
+    # pandoc -s -M mainfont=$font -M fontsize=11pt -M monofont=Courier -M linkcolor='#6c9eff' --from markdown_strict --to html --ascii |\
+    tee /dev/stderr |\
+    pandoc -s -M mainfont=$font -M fontsize=11pt -M monofont=Courier -M linkcolor='#6c9eff' --from markdown --to html --ascii |\
+    textutil -convert rtf -stdin -stdout -format html |\
+    sed 's/Times-Roman/$font/g' |\
+    pbcopy -Prefer rtf
+fi

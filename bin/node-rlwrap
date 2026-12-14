@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 
-# NODE_NO_READLINE=1 rlwrap \
-rlwrap \
-  --polling \
-  --always-readline \
+NODE_NO_READLINE=1 rlwrap  \
   --multi-line=@@ \
   --multi-line-ext .js \
   --only-cook '^>' \
+  --filter "$HOME/bin/rlwrap_strip_trailing_multiline_markers.py" \
   --prompt-colour=Cyan \
   --quote-characters='"' \
   --histsize 10000 \
   --history-filename "$HOME/.rlwrap-node-history" \
-  -- node --inspect --experimental-repl-await --require ~/.node/index.js "$@"
+  -- node "$@"

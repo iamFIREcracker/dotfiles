@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+# Tab-completion:
+#
+# -i / --case-insensitive
+# -f / --file
+# -b / --break-chars
+# -c / --complete-filenames
+#
+# Read more about: https://www.reddit.com/r/Common_Lisp/comments/u8n08l/adding_symbols_and_files_completion_to_sbcls/
+rlwrap \
+  --multi-line=@@ \
+  --multi-line-ext .scm \
+  --only-cook '^[a-zA-Z ]+@\([-a-zA-Z0-9._/]+\)>' \
+  --filter "$HOME/bin/rlwrap_strip_trailing_multiline_markers.py" \
+  --prompt-colour=Cyan \
+  --quote-characters='"' \
+  --histsize 10000 \
+  --history-filename "$HOME/.rlwrap-guile-history" \
+  --case-insensitive \
+  --break-chars "()" \
+  -- guile "$@"

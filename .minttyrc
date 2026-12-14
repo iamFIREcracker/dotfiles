@@ -1,33 +1,45 @@
-BoldAsFont=no
+# Copy this to /mnt/c/Users/mlandi/AppData/Roaming/wsltty/config
 Term=xterm-256color
-CursorType=block
-Font=Consolas
-FontHeight=10
-AllowBlinking=no
+BoldAsFont=no
 BoldAsColour=yes
+CursorType=line
+
+# Font=Berkeley Mono
+Font=Lab Grotesque Mono
+FontHeight=12
 FontSmoothing=full
-Rows=71
-CursorColour=175,0,255
-ZoomFontWithWindow=no
-ForegroundColour=171,171,171
-BackgroundColour=0,0,0
-#CursorColour=253,157,79
-Black=0,0,0
-BoldBlack=52,52,52
-Red=233,47,47
-BoldRed=240,116,116
-Green=14,216,57
-BoldGreen=64,243,102
-Yellow=221,221,19
-BoldYellow=240,240,78
-Blue=59,72,227
-BoldBlue=125,135,236
-Magenta=249,150,226
-BoldMagenta=253,222,246
-Cyan=35,237,218
-BoldCyan=107,243,230
-White=171,171,171
-BoldWhite=249,249,249
+
+# General
 BellType=0
 ScrollbackLines=0
 Scrollbar=none
+ZoomFontWithWindow=no
+
+# Primary
+ForegroundColour=#c7c7c7
+BackgroundColour=#141413
+
+# Cursor
+# CursorColour=#23edda
+CursorColour=#0a9dff
+# XXX cursor color text?!
+
+# Normal colors
+Black=#141413
+Red=#e92f2f
+Green=#0ed839
+Yellow=#dddd13
+Blue=#3b48e3
+Magenta=#f996e2
+Cyan=#23edda
+White=#c7c7c7
+
+# Bright colors
+BoldBlack=#343434
+BoldRed=#f07474
+BoldGreen=#40f366
+BoldYellow=#f0f04e
+BoldBlue=#7d87ec
+BoldMagenta=#fddef6
+BoldCyan=#6bf3e6
+BoldWhite=#f9f9f9

@@ -1,8 +1,8 @@
-syntax match planSubHeader /\v^\#{1,6} .*/
-highlight planSubHeader ctermfg=121
+syntax match planHeader /\v^\#.*/
+highlight planHeader cterm=reverse
 
-syntax match planHeader /\v^\# .*/
-highlight planHeader term=bold ctermfg=154
+syntax match planSubHeader /\v^\#{2,6}.*/
+highlight link planSubHeader planHeader
 
 syntax match planDayHeader        /\v^\# [0-9]{4}.*/
 highlight link planDayHeader planHeader
@@ -17,40 +17,49 @@ highlight planEntryCompleted cterm=bold
 syntax match planEntryCompletedLater        /\v^(  )*\+/
 highlight link planEntryCompletedLater planEntryCompleted
 
-syntax match planEntryOpen        /\v^(  )*\?/
-highlight planEntryOpen ctermfg=211
+syntax match planEntryOpen        /\v^(  )*\zs\?\ze/
+highlight link planEntryOpen Error
 
 syntax match planEntryDiscarded        /\v^(  )*\~ .*/ contains=@planInlineElementsCluster
-highlight planEntryDiscarded ctermfg=238
+highlight link planEntryDiscarded NonText
 
 syntax match planEntrySnippet        /\v^    .*/   contains=@NoSpell
 highlight link planEntrySnippet String
 
-syntax match planEntryQuote        /\v^(  )*\>.*/    contains=@planInlineElementsCluster
-highlight planEntryQuote cterm=italic ctermfg=245
+syntax match planEntryQuote        /\v^( )*\zs\>[ >]*.*\ze/    contains=@planInlineElementsCluster
+highlight link planEntryQuote Comment
 
-syntax match planEntryQuote1        /\v^(  )*\>\>.*/    contains=@planInlineElementsCluster
-highlight planEntryQuote1 cterm=italic ctermfg=211
-
-syntax match planEntryQuote2        /\v^(  )*\>\>\>.*/    contains=@planInlineElementsCluster
-highlight planEntryQuote2 cterm=italic ctermfg=222
-
-syntax match planEmphasis /\v<_.{-}_>/
+" use matchadd instead of syntax match because styles cannot be combined
+" https://www.reddit.com/r/vim/comments/2iz7ho/can_it_be_done_syntax_region_background_color/cl70e9q/
+" https://github.com/vim/vim/issues/12959
+" syntax match planEmphasis /\v<_.{-}_>/
 highlight planEmphasis cterm=italic
-syn cluster planInlineElementsCluster add=planEmphasis
+call matchadd("planEmphasis", "\\<_.\\{-\\}_\\>", -1)
+" syn cluster planInlineElementsCluster add=planEmphasis
 
-syntax match planStrong /\v\*\*.{-}\*\*/
+" use matchadd instead of syntax match because styles cannot be combined
+" https://www.reddit.com/r/vim/comments/2iz7ho/can_it_be_done_syntax_region_background_color/cl70e9q/
+" https://github.com/vim/vim/issues/12959
+" syntax match planStrong /\v\*\*.{-}\*\*/
 highlight planStrong cterm=bold
-syn cluster planInlineElementsCluster add=planStrong
+call matchadd("planStrong", "\\*\\*.\\{-\\}\\*\\*", -1)
+" syn cluster planInlineElementsCluster add=planStrong
 
-syntax match planMono /\v`[^`]*`/ contains=@NoSpell
-highlight planMono cterm=bold ctermfg=245
-syn cluster planInlineElementsCluster add=planMono
+" use matchadd instead of syntax match because styles cannot be combined
+" https://www.reddit.com/r/vim/comments/2iz7ho/can_it_be_done_syntax_region_background_color/cl70e9q/
+" https://github.com/vim/vim/issues/12959
+" syntax match planMono /\v`[^`]*`/ contains=@NoSpell
+highlight planMono cterm=italic,bold
+call matchadd("planMono", "`[^`]*`", -1)
+" syn cluster planInlineElementsCluster add=planMono
 
 syntax region planEntryCodeBlock start="\v```" end="\v```"  keepend contains=@NoSpell
 highlight link planEntryCodeBlock planMono
 
-syntax match planLink        /\vhttps?[^ ;!)]*/  contains=@NoSpell
+syntax match planEntryCodeBlock2 /\v^(  )*\.\.\.\.*.*/ contains=@NoSpell
+highlight link planEntryCodeBlock2 planMono
+
+syntax match planLink        /\vhttps?[^ ,;!)]*/  contains=@NoSpell
 highlight link planLink planMono
 syn cluster planInlineElementsCluster add=planLink
 
@@ -67,9 +76,11 @@ highlight link planTagMultiWord planMono
 syn cluster planInlineElementsCluster add=planTagMultiWord
 
 syntax match planReferenceKey        /\v#[0-9]{8}-\k+/  contains=@NoSpell
-highlight link planReferenceKey planHeader
+highlight link planReferenceKey String
 syn cluster planInlineElementsCluster add=planReferenceKey
 
-syntax match planReferenceKeyTag        /\v\^[0-9]{8}-\k+/  contains=@NoSpell
+" 20251212-something
+" 2025-12-12-something (for files)
+syntax match planReferenceKeyTag        /\v\^([0-9]{8}|[0-9-]{10})-\k+/  contains=@NoSpell
 highlight link planReferenceKeyTag planMono
 syn cluster planInlineElementsCluster add=planReferenceKeyTag

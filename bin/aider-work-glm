@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+# Set a placeholder key -- the actual value is set inside
+# ~/.config/aider-chat/.aider.model.settings.yml
+export OPENAI_API_KEY=placeholder_to_silence_warning
+
+exec aiderw --model openai/glm-5.3-flash "$@"

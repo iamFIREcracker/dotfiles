@@ -39,20 +39,3 @@ function! HtmlWrap() abort "{{{
     let @x = old_x
 endfunction " }}}
 nnoremap <buffer> gw :call HtmlWrap()<cr>
-
-" Use Shift-Return (Ø) in insert mode to turn this:
-"     <tag>|</tag>
-"
-" into this:
-"     <tag>
-"         |
-"     </tag>
-inoremap <buffer> Ø <esc>cit<cr><esc>ko
-" Use Shift-Return (Ø) in normal mode to turn this:
-"     <tag>something|else</tag>
-"
-" into this:
-"     <tag>
-"         |something else
-"     </tag>
-nnoremap <buffer> Ø <esc>vit<esc>a<cr><esc>vito<esc>i<cr><esc>

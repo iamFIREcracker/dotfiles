@@ -1,4 +1,4 @@
-setlocal shiftwidth=2 softtabstop=2 expandtab
+setlocal textwidth=0 shiftwidth=2 softtabstop=2 expandtab
 
 setlocal foldmethod=expr foldexpr=GetRestFold(v:lnum)
 
@@ -12,3 +12,5 @@ function! GetRestFold(lnum) abort
 
     return '='
 endfunction
+
+nnoremap <buffer> <Enter> :call VrcQuery()<CR>

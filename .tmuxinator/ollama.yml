@@ -1,0 +1,8 @@
+name: ollama
+root: ~/
+
+windows:
+  - daemon:
+      layout: main-vertical
+      panes:
+        - ollama start

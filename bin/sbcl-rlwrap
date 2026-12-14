@@ -20,4 +20,4 @@ rlwrap \
   --file "$HOME/.lisp/sbcl-rlwrap-completion" \
   --break-chars "()" \
   --complete-filenames \
-  -- sbcl --dynamic-space-size 2000 --load ~/.sbclrc "$@"
+  -- sbclw "$@"

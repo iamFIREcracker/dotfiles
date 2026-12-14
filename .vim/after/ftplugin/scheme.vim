@@ -70,9 +70,6 @@ call SetSchemeWords()
 setlocal iskeyword+=!,?,%,-
 setlocal suffixesadd+=.scm
 
-RainbowParenthesesActivate
-RainbowParenthesesLoadRound
-
 " Fix windows:
 " - <c-w>j: select window below -- Vlime Connection
 " - <c-w>J: move it to the far bottom (and expand horizontally)

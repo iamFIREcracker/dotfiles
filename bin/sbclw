@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -x
+LISP=${LISP:-sbcl/2.6.11}
+LISP_ARGS=${LISP_ARGS:-""}
+
+LISP_BIN=${LISP_BIN:-ros --no-quicklisp -L $LISP run --}
+
+# Install $LISP through Roswell when it is missing.  `ros install` also makes
+# the new implementation Roswell's default, so the previous default is
+# restored afterwards.  Installation output goes to stderr, keeping stdout for
+# the Lisp itself.
+if [[ $LISP == */* ]] && ! ros list installed "${LISP%%/*}" | grep -qxF "$LISP"; then
+    default_lisp=$(ros config show default.lisp)
+    default_version=$(ros config show "$default_lisp.version")
+    ros install "$LISP" >&2 || exit
+    if [[ -n $default_lisp && -n $default_version ]]; then
+        ros use "$default_lisp/$default_version" >&2
+    fi
+fi
+
+set -- $LISP_ARGS "$@"
+${LISP_BIN} "$@"

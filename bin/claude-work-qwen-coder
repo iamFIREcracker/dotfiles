@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+export ANTHROPIC_AUTH_TOKEN=$CATAI_SEALS_API_KEY
+export ANTHROPIC_BASE_URL=https://ai-gateway-litellm.ikd.1808.aws.iongroup.net
+
+export ANTHROPIC_MODEL=hosted_vllm/qwen3-coder-next
+export ANTHROPIC_DEFAULT_OPUS_MODEL=hosted_vllm/qwen3-coder-next
+export ANTHROPIC_DEFAULT_SONNET_MODEL=hosted_vllm/qwen3-coder-next
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=hosted_vllm/qwen3-coder-next
+
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+export CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1
+export CLAUDE_STREAM_IDLE_TIMEOUT_MS=600000
+
+export TMUX_LOOP_CLAUDE=$0
+exec claude-work "$@"

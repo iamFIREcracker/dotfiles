@@ -14,28 +14,33 @@ windows:
       root: ~/Workspace/job/ConnectION/connection/server/
       panes:
         - vim
-        - n run start-dev
+        # - n run start-dev
   - client:
       layout: main-vertical
       root: ~/Workspace/job/ConnectION/connection/client/
       panes:
         - vim
-        - n run start
-        - echo n run styleguide
+        # - n run start
+        # - echo n run styleguide
   - automation-tests:
       layout: main-vertical
       root: ~/Workspace/job/ConnectION/connection/automation-tests/
       panes:
         - vim
-        - echo n run test-local
+        # - echo n run test-local
   - kafka-rest-service:
       layout: main-vertical
       root: ~/Workspace/job/ConnectION/connection/services/kafka-rest-service
       panes:
         - vim
-        - echo mvn exec:java -Dexec.mainClass='com.lab49.connection.kafka.Application' -Dexec.args='server'
+        # - echo mvn exec:java -Dexec.mainClass='com.lab49.connection.kafka.Application' -Dexec.args='server'
   - ansible:
       layout: main-vertical
       root: ~/Workspace/job/ConnectION/connection/system/ansible
+      panes:
+        - vim
+  - system:
+      layout: main-vertical
+      root: ~/Workspace/job/ConnectION/connection/system
       panes:
         - vim

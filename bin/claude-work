@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+export ANTHROPIC_AUTH_TOKEN=$CATAI_SEALS_API_KEY
+export ANTHROPIC_BASE_URL=https://ai-gateway-litellm.ikd.1808.aws.iongroup.net
+
+# ● Please run /login · API Error: 403 key not allowed to access model.
+#   This key can only access models=['grok-4.6', 'gpt-6-sol',
+#   'gpt-6-luna', 'db-glm-5.3', 'aws-gpt-5.6-terra', 'claude-fable-5',
+#   'gpt-6-sol.1', 'gpt-6-astra', 'claude-sonnet-4-6', 'qwen3-coder-next',
+#   'aws-gpt-5.6-sol', 'db-glm-5.2', 'claude-opus-5-5', 'gpt-5.4-mini',
+#   'aws-gpt-5.6-luna', 'claude-haiku-4-5', 'claude-opus-4-6',
+#   'db-glm-5.3-flash', 'glm-5.3-flash', 'claude-sonnet-5-5',
+#   'gpt-6.1-sol', 'claude-sonnet-4-5', 'db-deepseek-v4-flash',
+#   'gpt-5.2-chat', 'claude-opus-4-8', 'gpt-5.6-luna',
+#   'claude-haiku-4-5-20251001', 'claude-opus-5', 'claude-sonnet-5',
+#   'gpt-5.6-sol', 'glm-4.7', 'db-deepseek-v4.1-flash',
+#   'claude-fable-5-1', 'gpt-5.6-terra', 'db-kimi-k3', 'claude-opus-4-7'].
+export ANTHROPIC_MODEL="claude-opus-5-5[1m]"
+# export ANTHROPIC_DEFAULT_FABLE_MODEL="claude-fable-5-1[1m]"
+export ANTHROPIC_DEFAULT_FABLE_MODEL="claude-opus-5-5[1m]"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-5-5[1m]"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-5-5[1m]"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-4-5"
+printenv | grep '^ANTHROPIC.*MODEL=' | sort
+read -r -p "Continue?"
+
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+export CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1
+export CLAUDE_STREAM_IDLE_TIMEOUT_MS=600000
+
+export TMUX_LOOP_CLAUDE=$0
+exec ~/.local/bin/claude-work "$@"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+if [ ! -f ~/Workspace/aider/venv/bin/aider ]; then
+    pushd ~/Workspace/aider
+    python3 -m venv venv \
+     && source ./venv/bin/activate \
+     && pip3 install -e . \
+     && pip3 install -r requirements.txt \
+     && pip3 install -r requirements/requirements-dev.txt \
+     && pip3 install -r requirements/requirements-playwright.txt \
+     && python -m playwright install --with-deps chromium
+    popd
+fi
+
+if [ -z "$OLLAMA_API_BASE" ]; then
+    export OLLAMA_API_BASE=${OLLAMA_HOST-http://192.168.0.1:11434}
+fi
+
+AIDER_BIN=${AIDER_BIN-~/Workspace/aider/venv/bin/aider}
+$AIDER_BIN \
+    --config ~/.config/aider-chat/.aider.conf.yml \
+    --model-settings-file ~/.config/aider-chat/.aider.model.settings.yml \
+    --model-metadata-file ~/.config/aider-chat/.aider.model.metadata.json \
+    "$@"

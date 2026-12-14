@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+set -xe
+
+LC_TA_GROUP=off ~/bin/start-terminal plan
+sleep 0.5
+LC_TA_GROUP=off ~/bin/start-terminal llm
+sleep 0.5
+LC_TA_GROUP=main ~/bin/start-terminal start
+sleep 0.5
+LC_TA_GROUP=main ~/bin/start-terminal terminal
+sleep 0.5
+LC_TA_GROUP=main ~/bin/start-terminal editor
+sleep 0.5
+LC_TA_GROUP=main ~/bin/start-terminal llm
+sleep 0.5

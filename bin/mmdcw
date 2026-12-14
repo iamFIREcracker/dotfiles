@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+export PUPPETEER_EXECUTABLE_PATH=~/.cache/puppeteer/chrome-headless-shell/linux-149.0.7827.22/chrome-headless-shell-linux64/chrome-headless-shell
+exec ${HOMEBREW_PREFIX}/bin/mmdc -p <(echo '{"args":["--no-sandbox"],"pipe":true}') "$@"
