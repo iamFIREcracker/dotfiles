@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Run tmux from the iamfirecracker/tap formula, which carries the
+# message-position patch: messages and the command prompt on the bottom line
+# while the status line stays at the top (see .tmux.conf).
+#
+# Fast path: when Homebrew's tmux was installed from that tap, run it.  This
+# reads one file and starts no brew command, because scripts and the status
+# line run tmux often.
+#
+# Otherwise, when started from a terminal: register the tap, as a directory in
+# Homebrew's Taps whose formula is a link to homebrew-formulae/tmux.rb in this
+# repository; trust the formula; replace Homebrew's own tmux with it, which
+# builds from source; and run the result.  If the build fails, Homebrew's own
+# tmux is installed again.
+#
+# In every other case (not started from a terminal, no Homebrew, a failed
+# installation) run the next tmux on PATH, so callers are never left without
+# one.
+
+tap=iamfirecracker/tap
+
+script_dir() {
+    cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P
+}
+
+# Print the first tmux on PATH other than this script.
+locate_next_tmux() {
+    local self directory
+    self="$(script_dir)/tmux"
+    local IFS=:
+    for directory in $PATH; do
+        [ -n "$directory" ] && [ -x "$directory/tmux" ] || continue
+        [ "$(cd "$directory" 2>/dev/null && pwd -P)/tmux" = "$self" ] && continue
+        echo "$directory/tmux"
+        return 0
+    done
+    return 1
+}
+
+run_next_tmux() {
+    local next
+    if next=$(locate_next_tmux); then
+        exec "$next" "$@"
+    fi
+    echo "tmux: no tmux found on PATH" >&2
+    exit 127
+}
+
+locate_brew_prefix() {
+    local prefix
+    for prefix in "${HOMEBREW_PREFIX:-}" /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+        if [ -n "$prefix" ] && [ -x "$prefix/bin/brew" ]; then
+            echo "$prefix"
+            return 0
+        fi
+    done
+    return 1
+}
+
+installed_from_tap() {
+    grep -q "\"tap\": *\"$tap\"" "$1/opt/tmux/INSTALL_RECEIPT.json" 2>/dev/null &&
+        [ -x "$1/opt/tmux/bin/tmux" ]
+}
+
+install_from_tap() {
+    local brew="$1/bin/brew" formula repository formula_dir
+    formula="$(script_dir)/../homebrew-formulae/tmux.rb"
+    [ -f "$formula" ] || { echo "tmux: missing formula $formula" >&2; return 1; }
+    repository=$("$brew" --repository) || return 1
+    formula_dir="$repository/Library/Taps/${tap%%/*}/homebrew-${tap#*/}/Formula"
+
+    echo "tmux: installing $tap/tmux (one time, builds from source)" >&2
+    mkdir -p "$formula_dir" &&
+        ln -sfn "$(cd "$(dirname "$formula")" && pwd -P)/tmux.rb" "$formula_dir/tmux.rb" ||
+        return 1
+    # Homebrew 7 refuses formulae from taps it does not trust; older
+    # versions have no such command, and need none.
+    "$brew" trust --formula "$tap/tmux" >/dev/null 2>&1
+    if "$brew" list --formula tmux >/dev/null 2>&1; then
+        "$brew" uninstall --ignore-dependencies tmux || return 1
+    fi
+    if ! "$brew" install "$tap/tmux"; then
+        echo "tmux: installing $tap/tmux failed; reinstalling Homebrew's tmux" >&2
+        "$brew" install tmux
+        return 1
+    fi
+}
+
+if prefix=$(locate_brew_prefix); then
+    if installed_from_tap "$prefix"; then
+        exec "$prefix/opt/tmux/bin/tmux" "$@"
+    fi
+    if [ -t 0 ] && [ -t 2 ] && install_from_tap "$prefix" && installed_from_tap "$prefix"; then
+        exec "$prefix/opt/tmux/bin/tmux" "$@"
+    fi
+fi
+run_next_tmux "$@"
