@@ -7,17 +7,33 @@
 # reads one file and starts no brew command, because scripts and the status
 # line run tmux often.
 #
-# Otherwise, when started from a terminal: register the tap, as a directory in
-# Homebrew's Taps whose formula is a link to homebrew-formulae/tmux.rb in this
-# repository; trust the formula; replace Homebrew's own tmux with it, which
-# builds from source; and run the result.  If the build fails, Homebrew's own
-# tmux is installed again.
+# Otherwise, when started from a terminal outside tmux: register the tap, as
+# a directory in Homebrew's Taps whose formula is a link to
+# homebrew-formulae/tmux.rb in this repository; trust the formula; replace
+# Homebrew's own tmux with it, which builds from source; and run the result.
+# If the build fails, Homebrew's own tmux is installed again.
 #
-# In every other case (not started from a terminal, no Homebrew, a failed
-# installation) run the next tmux on PATH, so callers are never left without
-# one.
+# Three guards keep that installation from running more than once:
+#
+# - Never inside tmux ($TMUX set).  Every shell prompt in a pane runs tmux
+#   with a terminal attached (see refresh_env in .bashrc), so each pane would
+#   start its own installation.
+# - One installation at a time: a lock directory holds the installing
+#   process's id.  A lock whose process is gone is taken over.
+# - No retry after a failure until the formula changes: a failed attempt
+#   leaves a record, and while that record is newer than the formula, the
+#   installation is skipped.  Remove the record to retry sooner.
+#
+# The state lives in ${XDG_STATE_HOME:-~/.local/state}/tmux-wrapper.
+#
+# In every other case (not started from a terminal, inside tmux, no Homebrew,
+# a failed installation, one already running) run the next tmux on PATH, so
+# callers are never left without one.
 
 tap=iamfirecracker/tap
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tmux-wrapper"
+installation_lock="$state_dir/installation.lock"
+installation_failure="$state_dir/installation.failed"
 
 script_dir() {
     cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P
@@ -86,11 +102,53 @@ install_from_tap() {
     fi
 }
 
-if prefix=$(locate_brew_prefix); then
-    if installed_from_tap "$prefix"; then
-        exec "$prefix/opt/tmux/bin/tmux" "$@"
+# Take the installation lock; fail when another live process holds it.
+acquire_installation_lock() {
+    local holder
+    mkdir -p "$state_dir" || return 1
+    if ! mkdir "$installation_lock" 2>/dev/null; then
+        holder=$(cat "$installation_lock/pid" 2>/dev/null)
+        if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then
+            echo "tmux: $tap/tmux is being installed by process $holder" >&2
+            return 1
+        fi
+        # The holder is gone (interrupted, killed): take the lock over.
+        rm -rf "$installation_lock"
+        mkdir "$installation_lock" 2>/dev/null || return 1
     fi
-    if [ -t 0 ] && [ -t 2 ] && install_from_tap "$prefix" && installed_from_tap "$prefix"; then
+    echo $$ > "$installation_lock/pid"
+    trap release_installation_lock EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+}
+
+release_installation_lock() {
+    rm -rf "$installation_lock"
+    trap - EXIT INT TERM
+}
+
+# Install from the tap once, under the guards described at the top.
+attempt_installation() {
+    local prefix="$1" formula
+    [ -t 0 ] && [ -t 2 ] && [ -z "${TMUX:-}" ] || return 1
+    formula="$(script_dir)/../homebrew-formulae/tmux.rb"
+    if [ "$installation_failure" -nt "$formula" ]; then
+        echo "tmux: installing $tap/tmux failed before; remove $installation_failure to retry" >&2
+        return 1
+    fi
+    acquire_installation_lock || return 1
+    if install_from_tap "$prefix" && installed_from_tap "$prefix"; then
+        rm -f "$installation_failure"
+        release_installation_lock
+        return 0
+    fi
+    touch "$installation_failure"
+    release_installation_lock
+    return 1
+}
+
+if prefix=$(locate_brew_prefix); then
+    if installed_from_tap "$prefix" || attempt_installation "$prefix"; then
         exec "$prefix/opt/tmux/bin/tmux" "$@"
     fi
 fi
